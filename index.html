@@ -73,6 +73,13 @@
   .stage:fullscreen { aspect-ratio:auto; border:0; }
   .stage:fullscreen .lyrics { font-size:calc(8vmin * var(--scale,1)); }
 
+  /* Playlist box under the video */
+  .playlist-box { margin-top:14px; }
+  .playlist-box .url-row { margin-bottom:10px; }
+  .playlist-box .status { margin-top:8px; }
+  .controls button[aria-pressed="true"] { background:#111; color:#fff; border-color:#111; }
+  .controls button[aria-pressed="true"]:hover { background:#333; }
+
   /* Dark mode: everything except the lyrics box */
   body.dark { --ink:#f2f2f2; --muted:#a0a0a0; --line:#333; background:#111; color-scheme:dark; }
   .dark .panel { background:#1b1b1b; }
@@ -84,6 +91,8 @@
   .dark .mode-option:has(input:checked) { border-color:#f2f2f2; background:#2a2a2a; }
   .dark input[type="radio"],.dark input[type="checkbox"],.dark input[type="range"] { accent-color:#f2f2f2; }
   .dark .lyrics-list { color:#ccc; }
+  .dark .controls button[aria-pressed="true"] { background:#f2f2f2; color:#111; }
+  .dark .controls button[aria-pressed="true"]:hover { background:#ccc; }
 
   @media (max-width:700px) { .stage-wrap,.field-grid { grid-template-columns:1fr; } }
   @media (max-width:430px) {
@@ -111,7 +120,21 @@
     </div>
     <p class="hint">The title and artist fill in from the video. If they’re wrong, fix them and press Find lyrics.</p>
   </div>
-    <div class="video-box"><div id="player"></div></div>
+    <div>
+      <div class="video-box"><div id="player"></div></div>
+      <div class="playlist-box">
+        <label for="playlistUrl">YouTube playlist URL</label>
+        <div class="url-row">
+          <input id="playlistUrl" type="url" placeholder="https://www.youtube.com/playlist?list=..." autocomplete="off">
+          <button class="primary" id="loadPlaylist">Play</button>
+        </div>
+        <div class="controls">
+          <button id="shuffleBtn" aria-pressed="false">Shuffle: off</button>
+          <button id="loopBtn" aria-pressed="false">Loop: off</button>
+        </div>
+        <p class="status" id="playlistStatus" aria-live="polite">Paste a playlist link and press Play. Private playlists and auto-made Mixes won’t play here.</p>
+      </div>
+    </div>
   </section>
 
   <section class="panel">
@@ -241,7 +264,7 @@
         onError: (e) => setStatus(location.protocol === "file:"
           ? "YouTube blocks videos when this page is opened as a file. Run it from a web address instead (error " + e.data + ")."
           : "YouTube could not play this video (error " + e.data + "). It may not allow embedding."),
-        onStateChange: (e) => { $("playPause").textContent = e.data === YT.PlayerState.PLAYING ? "Pause" : "Play"; if (e.data === YT.PlayerState.ENDED) playNext(); }
+        onStateChange: (e) => { $("playPause").textContent = e.data === YT.PlayerState.PLAYING ? "Pause" : "Play"; if (e.data === YT.PlayerState.ENDED && !playlistActive) playNext(); }
       }
     });
   };
@@ -254,6 +277,7 @@
     if (!id) return setStatus("That doesn't look like a valid YouTube video URL.");
     if (!playerReady) return setStatus("The YouTube player is still loading. Try again in a moment.");
     if (stopExport) stopExport();
+    leavePlaylist();
     if (!autoLoading) { queue = []; queueArtist = ""; played.clear(); showQueue(); }
     played.add(id);
     pendingId = id;
@@ -782,6 +806,7 @@
       $("currentTime").textContent = formatTime(time);
       $("duration").textContent = formatTime(total);
       $("progress").value = total ? (time / total) * 1000 : 0;
+      watchPlaylist();
       detectSong();
       renderAtTime(time);
       animationFrame = requestAnimationFrame(tick);
@@ -793,6 +818,108 @@
     const total = playerReady ? player.getDuration() || 0 : 0;
     if (total) player.seekTo((Number(e.target.value) / 1000) * total, true);
   });
+
+  // Playlist: play a YouTube playlist next to the video, with shuffle and loop
+  let playlistActive = false, playlistReady = false, modesPending = false;
+  let playlistVideo = null, playlistTimer = null, settleUntil = 0;
+  let shuffleOn = false, loopOn = false;
+  const playlistNote = (message) => { $("playlistStatus").textContent = message; };
+
+  function getPlaylistId(text) {
+    text = text.trim();
+    if (/^[A-Za-z0-9_-]{12,}$/.test(text)) return text;
+    try {
+      const url = new URL(/^https?:\/\//i.test(text) ? text : "https://" + text);
+      if (!/(^|\.)youtube\.com$|^youtu\.be$/.test(url.hostname)) return null;
+      return url.searchParams.get("list");
+    } catch (_) { return null; }
+  }
+
+  function paintToggles() {
+    $("shuffleBtn").textContent = "Shuffle: " + (shuffleOn ? "on" : "off");
+    $("shuffleBtn").setAttribute("aria-pressed", String(shuffleOn));
+    $("loopBtn").textContent = "Loop: " + (loopOn ? "on" : "off");
+    $("loopBtn").setAttribute("aria-pressed", String(loopOn));
+  }
+
+  function leavePlaylist() {
+    playlistActive = playlistReady = modesPending = false;
+    playlistVideo = null;
+    clearTimeout(playlistTimer);
+    playlistNote("Paste a playlist link and press Play. Private playlists and auto-made Mixes won’t play here.");
+  }
+
+  // Shuffle and loop can only be set once YouTube has loaded the playlist
+  function applyModes() {
+    modesPending = false;
+    try {
+      player.setLoop(loopOn);
+      player.setShuffle(shuffleOn);
+      if (shuffleOn) {
+        settleUntil = performance.now() + 700;
+        setTimeout(() => { try { player.playVideoAt(0); } catch (_) {} }, 250);
+      }
+    } catch (_) {}
+  }
+
+  // A new track started inside the playlist: start fresh and look up its lyrics
+  function newPlaylistTrack(id) {
+    if (stopExport) stopExport();
+    played.add(id);
+    pendingId = id;
+    $("trackName").value = $("artistName").value = "";
+    clearTimeout(fadeTimer);
+    lyricLines = [];
+    lastRenderedText = null;
+    lyricsEl.classList.remove("fading");
+    showLyrics();
+    $("lyricsList").textContent = "No lyrics loaded yet.";
+    $("trackCaption").textContent = "YOUTUBE PLAYER";
+    setStatus("Video loading. Detecting the song...");
+    const list = player.getPlaylist() || [];
+    const index = player.getPlaylistIndex();
+    if (list.length && index >= 0) playlistNote("Playlist: track " + (index + 1) + " of " + list.length + ".");
+  }
+
+  function watchPlaylist() {
+    if (!playlistActive) return;
+    const list = player.getPlaylist?.();
+    if (!Array.isArray(list) || !list.length) return;
+    if (!playlistReady) { playlistReady = true; clearTimeout(playlistTimer); }
+    if (modesPending) applyModes();
+    if (performance.now() < settleUntil) return;
+    const id = player.getVideoData?.().video_id;
+    if (id && id !== playlistVideo) { playlistVideo = id; newPlaylistTrack(id); }
+  }
+
+  $("loadPlaylist").addEventListener("click", () => {
+    const id = getPlaylistId($("playlistUrl").value);
+    if (!id) return playlistNote("That doesn't look like a YouTube playlist link. It needs list=... in it.");
+    if (!playerReady) return playlistNote("The YouTube player is still loading. Try again in a moment.");
+    if (stopExport) stopExport();
+    queue = []; queueArtist = ""; played.clear(); showQueue();
+    pendingId = null;
+    playlistActive = true; playlistReady = false; modesPending = true;
+    playlistVideo = null; settleUntil = 0;
+    player.loadPlaylist({ list: id, listType: "playlist", index: 0 });
+    playlistNote("Loading playlist...");
+    clearTimeout(playlistTimer);
+    playlistTimer = setTimeout(() => {
+      if (!playlistReady) playlistNote("Couldn't load that playlist. It may be private, empty, or not allow embedding.");
+    }, 10000);
+  });
+
+  $("shuffleBtn").addEventListener("click", () => {
+    shuffleOn = !shuffleOn;
+    paintToggles();
+    if (playlistReady) { try { player.setShuffle(shuffleOn); } catch (_) {} }
+  });
+  $("loopBtn").addEventListener("click", () => {
+    loopOn = !loopOn;
+    paintToggles();
+    if (playlistReady) { try { player.setLoop(loopOn); } catch (_) {} }
+  });
+  $("playlistUrl").addEventListener("keydown", (e) => { if (e.key === "Enter") $("loadPlaylist").click(); });
 </script>
 </body>
 </html>
