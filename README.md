@@ -16,7 +16,7 @@ takes as long as the song to record, so leave the tab open.
 it can keep playing songs by the same artist, but you need a youtube data api key for that.
 make a project in google cloud console, turn on youtube data api v3, create a key and paste
 it into the queue box. it stays in your browser and has a daily limit. keep it to yourself 
-and don't put it in the code.
+and don't share it with anyone.
 
 lyrics come from lrclib, and not every song has timed ones. some videos won't play outside 
 youtube. if you open the file straight from your computer the player might throw an error,
