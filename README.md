@@ -60,8 +60,9 @@ yes i dont care if you credit me or not, just dont get copyrighted by the music.
 
 - save playlists / song url's
 - customisable ui themes
-- i will try find a fix to the long recording times
-- turtle update hehehe
+- crossfade
+- accounts if i can find a purpose for those
+  
 ## credits
 
 lyrics from lrclib. videos from youtube. svg designs & some coding from claude. everything else, bakspase.
