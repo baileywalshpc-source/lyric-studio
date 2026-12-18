@@ -54,6 +54,14 @@ also keep the tab open and visible or it will break. and there is no sound, only
 
 yes i dont care if you credit me or not, just dont get copyrighted by the music.
 
+## roadmap
+
+**all of these come soon maybe**
+
+save playlists / song url's
+customisable ui themes
+i will try find a fix to the long recording times
+
 ## credits
 
 lyrics from lrclib. videos from youtube. svg designs & some coding from claude. everything else, bakspase.
