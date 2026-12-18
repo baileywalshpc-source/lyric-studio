@@ -73,6 +73,11 @@
   .stage:fullscreen { aspect-ratio:auto; border:0; }
   .stage:fullscreen .lyrics { font-size:calc(8vmin * var(--scale,1)); }
 
+  /* Welcome note */
+  .welcome { margin:0 0 14px; padding:14px 18px; text-align:center; font-size:14px; line-height:1.5; }
+  .welcome p { margin:0 0 12px; }
+  .welcome-actions { display:flex; justify-content:center; flex-wrap:wrap; gap:8px; }
+
   /* Icon buttons */
   .icon-btn svg.line { fill:none; }
   .icon-btn.lg { width:46px; height:46px; }
@@ -141,6 +146,13 @@
 </head>
 <body>
 <main class="app">
+  <div class="panel welcome" id="welcome">
+    <p>hello! thank u for actually using my dumb lil project, it means so much to me!!11!!1! i hope u enjoy doing whatever u guys do existing in this dum project hehe</p>
+    <div class="welcome-actions">
+      <button id="welcomeOk">ok bai</button>
+      <button id="welcomeNo">no f*ck u</button>
+    </div>
+  </div>
   <div class="topbar"><button class="icon-btn" id="themeToggle" data-on="false" aria-label="Switch to dark mode" title="Dark / light mode"><svg class="line ico-on" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg><svg class="line ico-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.2A8.5 8.5 0 0 1 9.8 4a8.5 8.5 0 1 0 10.2 10.2z"/></svg></button></div>
 
   <section class="panel source">
@@ -1009,6 +1021,8 @@
     playNext();
   });
   $("playlistUrl").addEventListener("keydown", (e) => { if (e.key === "Enter") $("loadPlaylist").click(); });
+  // Both buttons on the welcome note close it
+  ["welcomeOk", "welcomeNo"].forEach(id => $(id).addEventListener("click", () => { $("welcome").hidden = true; }));
 </script>
 </body>
 </html>
