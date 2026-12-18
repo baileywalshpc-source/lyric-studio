@@ -73,6 +73,40 @@
   .stage:fullscreen { aspect-ratio:auto; border:0; }
   .stage:fullscreen .lyrics { font-size:calc(8vmin * var(--scale,1)); }
 
+  /* Icon buttons */
+  .icon-btn svg.line { fill:none; }
+  .icon-btn.lg { width:46px; height:46px; }
+  .icon-btn.lg svg { width:24px; height:24px; }
+  .icon-btn.sm { width:32px; height:32px; }
+  .icon-btn.sm svg { width:16px; height:16px; }
+  .ico-on { display:none; }
+  [data-on="true"] .ico-on { display:block; }
+  [data-on="true"] .ico-off { display:none; }
+  .controls .icon-btn { flex:none; }
+  .controls.icons { gap:10px; justify-content:center; }
+  .stage-actions { display:flex; gap:8px; margin-top:8px; }
+  .stage-actions #download { flex:1; }
+  .stage-actions .icon-btn { border-radius:9px; }
+
+  /* Settings toolbar and pop-out panels */
+  .toolbar { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:17px; }
+  .tool-btn { display:inline-flex; align-items:center; gap:7px; padding:9px 14px; border-radius:999px; position:relative; }
+  .tool-btn svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  .tool-btn[aria-expanded="true"] { background:#111; color:#fff; border-color:#111; }
+  .tool-btn[aria-expanded="true"]:hover { background:#333; }
+  .tool-btn.has-note::after { content:""; position:absolute; top:5px; right:6px; width:8px; height:8px; border-radius:50%; background:#e5484d; }
+  .pop { animation:popIn .16s ease-out; }
+  @keyframes popIn { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:none; } }
+  .pop-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+  .pop-head .section-label { margin:0; }
+  @media (prefers-reduced-motion:reduce) { .pop { animation:none; } }
+
+  /* Back / next buttons around the time slider */
+  .seek-row { display:flex; align-items:center; gap:10px; }
+  .seek-row input[type="range"] { flex:1; width:auto; min-width:0; }
+  .icon-btn { flex:none; width:40px; height:40px; padding:0; display:grid; place-items:center; border-radius:50%; }
+  .icon-btn svg { width:22px; height:22px; fill:currentColor; stroke:currentColor; stroke-width:1.8; stroke-linejoin:round; stroke-linecap:round; }
+
   /* Playlist box under the video */
   .playlist-box { margin-top:14px; }
   .playlist-box .url-row { margin-bottom:10px; }
@@ -93,6 +127,8 @@
   .dark .lyrics-list { color:#ccc; }
   .dark .controls button[aria-pressed="true"] { background:#f2f2f2; color:#111; }
   .dark .controls button[aria-pressed="true"]:hover { background:#ccc; }
+  .dark .tool-btn[aria-expanded="true"] { background:#f2f2f2; color:#111; }
+  .dark .tool-btn[aria-expanded="true"]:hover { background:#ccc; }
 
   @media (max-width:700px) { .stage-wrap,.field-grid { grid-template-columns:1fr; } }
   @media (max-width:430px) {
@@ -105,7 +141,7 @@
 </head>
 <body>
 <main class="app">
-  <div class="topbar"><button id="themeToggle">Dark mode</button></div>
+  <div class="topbar"><button class="icon-btn" id="themeToggle" data-on="false" aria-label="Switch to dark mode" title="Dark / light mode"><svg class="line ico-on" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg><svg class="line ico-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.2A8.5 8.5 0 0 1 9.8 4a8.5 8.5 0 1 0 10.2 10.2z"/></svg></button></div>
 
   <section class="panel source">
     <div>
@@ -128,17 +164,25 @@
           <input id="playlistUrl" type="url" placeholder="https://www.youtube.com/playlist?list=..." autocomplete="off">
           <button class="primary" id="loadPlaylist">Play</button>
         </div>
-        <div class="controls">
-          <button id="shuffleBtn" aria-pressed="false">Shuffle: off</button>
-          <button id="loopBtn" aria-pressed="false">Loop: off</button>
+        <div class="controls icons">
+          <button class="icon-btn" id="shuffleBtn" aria-pressed="false" aria-label="Shuffle: off" title="Shuffle"><svg class="line" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3c3 0 5 2 6 5s3 5 6 5h3"/><path d="M3 17h3c1.5 0 2.7-.5 3.7-1.4M14.3 8.4C15.3 7.5 16.5 7 18 7h3"/><path d="M18 4l3 3-3 3M18 14l3 3-3 3"/></svg></button>
+          <button class="icon-btn" id="loopBtn" aria-pressed="false" aria-label="Loop: off" title="Loop playlist"><svg class="line" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3l3 3-3 3"/><path d="M4 11v-1a4 4 0 0 1 4-4h12"/><path d="M7 21l-3-3 3-3"/><path d="M20 13v1a4 4 0 0 1-4 4H4"/></svg></button>
         </div>
         <p class="status" id="playlistStatus" aria-live="polite">Paste a playlist link and press Play. Private playlists and auto-made Mixes won’t play here.</p>
       </div>
     </div>
   </section>
 
-  <section class="panel">
-    <div class="section-label">Choose lyric display</div>
+  <nav class="toolbar" aria-label="Settings">
+    <button class="tool-btn" data-panel="panelMode" aria-expanded="false" aria-controls="panelMode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h13"/></svg><span>Display</span></button>
+    <button class="tool-btn" data-panel="panelPresets" aria-expanded="false" aria-controls="panelPresets"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.1 5.2 5.4.4-4.1 3.5 1.3 5.4L12 15.1 7.3 18l1.3-5.4L4.5 9.1l5.4-.4z"/></svg><span>Presets</span></button>
+    <button class="tool-btn" data-panel="panelBackground" aria-expanded="false" aria-controls="panelBackground"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4.5 3.5 3 3-2.5 4.5 4"/></svg><span>Background</span></button>
+    <button class="tool-btn" data-panel="panelText" aria-expanded="false" aria-controls="panelText"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6.5V5h14v1.5M12 5v14M9 19h6"/></svg><span>Text</span></button>
+    <button class="tool-btn" data-panel="panelQueue" aria-expanded="false" aria-controls="panelQueue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h12M4 11.5h12M4 16.5h7"/><path d="M17 14v6l4.5-3z"/></svg><span>Queue</span></button>
+  </nav>
+
+  <section class="panel pop" id="panelMode" hidden>
+    <div class="pop-head"><div class="section-label">Choose lyric display</div><button class="icon-btn sm" data-close="panelMode" aria-label="Close Choose lyric display" title="Close"><svg class="line" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="mode-options">
       <label class="mode-option"><input type="radio" name="mode" value="single" checked><span class="mode-name">Single line</span><span class="mode-desc">One lyric line at a time</span></label>
       <label class="mode-option"><input type="radio" name="mode" value="multiple"><span class="mode-name">Multiple lines</span><span class="mode-desc">Show surrounding lines</span></label>
@@ -146,13 +190,13 @@
     </div>
   </section>
 
-  <section class="panel">
-    <div class="section-label">Presets</div>
+  <section class="panel pop" id="panelPresets" hidden>
+    <div class="pop-head"><div class="section-label">Presets</div><button class="icon-btn sm" data-close="panelPresets" aria-label="Close Presets" title="Close"><svg class="line" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="presets" id="presets"></div>
   </section>
 
-  <section class="panel">
-    <div class="section-label">Background</div>
+  <section class="panel pop" id="panelBackground" hidden>
+    <div class="pop-head"><div class="section-label">Background</div><button class="icon-btn sm" data-close="panelBackground" aria-label="Close Background" title="Close"><svg class="line" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="options">
       <div><label for="bgStyle">Style</label><select id="bgStyle"><option value="solid">Solid colour</option><option value="gradient">Gradient</option><option value="image">Your image</option></select></div>
       <div><label for="bgColor">Colour</label><input id="bgColor" type="color" value="#ffffff"></div>
@@ -162,8 +206,8 @@
     </div>
   </section>
 
-  <section class="panel">
-    <div class="section-label">Text</div>
+  <section class="panel pop" id="panelText" hidden>
+    <div class="pop-head"><div class="section-label">Text</div><button class="icon-btn sm" data-close="panelText" aria-label="Close Text" title="Close"><svg class="line" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="options">
       <div><label for="fontSelect">Font</label><select id="fontSelect"><option value="var(--font)">Narrow</option><option value="&#39;Bebas Neue&#39;,sans-serif">Tall headline</option><option value="&#39;Caveat&#39;,cursive">Handwritten</option><option value="&#39;Comic Sans MS&#39;,&#39;Comic Sans&#39;,cursive">Comic</option><option value="&#39;Pacifico&#39;,cursive">Script</option><option value="&#39;Playfair Display&#39;,serif">Elegant serif</option><option value="&#39;Space Mono&#39;,monospace">Typewriter</option><option value="&#39;VT323&#39;,monospace">Retro pixel</option></select></div>
       <div><label for="caseMode">Lyric case</label><select id="caseMode"><option value="lower">lowercase</option><option value="upper">uppercase</option><option value="sentence">Sentence case</option></select></div>
@@ -190,8 +234,8 @@
     <button id="resetStyle" style="margin-top:12px">Reset styles</button>
   </section>
 
-  <section class="panel">
-    <div class="section-label">Queue</div>
+  <section class="panel pop" id="panelQueue" hidden>
+    <div class="pop-head"><div class="section-label">Queue</div><button class="icon-btn sm" data-close="panelQueue" aria-label="Close Queue" title="Close"><svg class="line" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="checks" style="margin:0 0 10px"><label><input type="checkbox" id="autoQueue" checked> Play more from this artist when a song ends</label></div>
     <label for="apiKey">YouTube Data API key (needed to find songs)</label>
     <input id="apiKey" type="text" placeholder="Paste your key" autocomplete="off">
@@ -207,16 +251,26 @@
         <div class="track-caption" id="trackCaption">LYRIC STUDIO</div>
       </div>
       <div class="time-row"><span id="currentTime">0:00</span><span id="duration">0:00</span></div>
-      <input id="progress" type="range" min="0" max="1000" value="0" aria-label="Song position">
-      <button id="fullscreen" style="width:100%;margin-top:8px">Full screen lyrics</button>
-      <button id="download" style="width:100%;margin-top:8px">Download lyric video</button>
+      <div class="seek-row">
+        <button class="icon-btn" id="prevBtn" aria-label="Back" title="Back (press twice to go to the previous song)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5.5v13"/><path d="M19 6v12L9 12z"/></svg>
+        </button>
+        <input id="progress" type="range" min="0" max="1000" value="0" aria-label="Song position">
+        <button class="icon-btn" id="nextBtn" aria-label="Next" title="Next">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5.5v13"/><path d="M5 6v12l10-6z"/></svg>
+        </button>
+      </div>
+      <div class="stage-actions">
+        <button class="icon-btn" id="fullscreen" aria-label="Full screen lyrics" title="Full screen lyrics"><svg class="line" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+        <button id="download">Download lyric video</button>
+      </div>
       <p class="status" id="exportStatus" aria-live="polite">Saves the lyrics and background without sound. Recording takes as long as the song.</p>
     </section>
     <aside class="side">
       
       <div class="panel" style="margin:0">
         <p class="small-heading">Playback</p>
-        <div class="controls"><button id="playPause">Play</button><button id="restart">Restart</button></div>
+        <div class="controls icons"><button class="icon-btn lg primary" id="playPause" data-on="false" aria-label="Play" title="Play / pause"><svg class="ico-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13L19 12z"/></svg><svg class="ico-on" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5.5" width="3.8" height="13" rx="1"/><rect x="13.7" y="5.5" width="3.8" height="13" rx="1"/></svg></button><button class="icon-btn lg" id="restart" aria-label="Restart" title="Restart song"><svg class="line" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5"/><path d="M4.5 4.5v4.5H9"/></svg></button></div>
         <button class="primary" id="findLyrics" style="width:100%;margin-top:9px">Find lyrics</button>
         <p class="status" id="status" aria-live="polite">Paste a YouTube link, then load the video.</p>
       </div>
@@ -264,7 +318,7 @@
         onError: (e) => setStatus(location.protocol === "file:"
           ? "YouTube blocks videos when this page is opened as a file. Run it from a web address instead (error " + e.data + ")."
           : "YouTube could not play this video (error " + e.data + "). It may not allow embedding."),
-        onStateChange: (e) => { $("playPause").textContent = e.data === YT.PlayerState.PLAYING ? "Pause" : "Play"; if (e.data === YT.PlayerState.ENDED && !playlistActive) playNext(); }
+        onStateChange: (e) => { setPlayIcon(e.data === YT.PlayerState.PLAYING); if (e.data === YT.PlayerState.ENDED && !playlistActive) playNext(); }
       }
     });
   };
@@ -721,7 +775,11 @@
   let queue = [], queueArtist = "", autoLoading = false, fetching = false;
   const played = new Set(), playedTitles = new Set();
   const plain = (text) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
-  const queueNote = (message) => { $("queueStatus").textContent = message; };
+  const queueNote = (message) => {
+    $("queueStatus").textContent = message;
+    // Queue panel is closed? Put a dot on its button so a message isn't missed
+    if (message && $("panelQueue").hidden) document.querySelector('[data-panel="panelQueue"]').classList.add("has-note");
+  };
   function showQueue() {
     $("queueList").textContent = "";
     queue.forEach(song => {
@@ -785,7 +843,8 @@
   // Light or dark for the page around the lyrics box
   function setTheme(dark) {
     document.body.classList.toggle("dark", dark);
-    $("themeToggle").textContent = dark ? "Light mode" : "Dark mode";
+    $("themeToggle").dataset.on = String(dark);
+    $("themeToggle").setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
     try { localStorage.setItem("lyricTheme", dark ? "dark" : "light"); } catch (_) {}
   }
   $("themeToggle").addEventListener("click", () => setTheme(!document.body.classList.contains("dark")));
@@ -819,6 +878,23 @@
     if (total) player.seekTo((Number(e.target.value) / 1000) * total, true);
   });
 
+  // Play / pause icon follows the real player state
+  function setPlayIcon(playing) {
+    $("playPause").dataset.on = String(playing);
+    $("playPause").setAttribute("aria-label", playing ? "Pause" : "Play");
+  }
+
+  // Settings pop-outs: open and close from the toolbar
+  function togglePanel(id, force) {
+    const panel = $(id), open = force === undefined ? panel.hidden : force;
+    panel.hidden = !open;
+    const tool = document.querySelector('[data-panel="' + id + '"]');
+    tool.setAttribute("aria-expanded", String(open));
+    if (open) tool.classList.remove("has-note");
+  }
+  document.querySelectorAll("[data-panel]").forEach(btn => btn.addEventListener("click", () => togglePanel(btn.dataset.panel)));
+  document.querySelectorAll("[data-close]").forEach(btn => btn.addEventListener("click", () => togglePanel(btn.dataset.close, false)));
+
   // Playlist: play a YouTube playlist next to the video, with shuffle and loop
   let playlistActive = false, playlistReady = false, modesPending = false;
   let playlistVideo = null, playlistTimer = null, settleUntil = 0;
@@ -836,9 +912,9 @@
   }
 
   function paintToggles() {
-    $("shuffleBtn").textContent = "Shuffle: " + (shuffleOn ? "on" : "off");
+    $("shuffleBtn").setAttribute("aria-label", "Shuffle: " + (shuffleOn ? "on" : "off"));
     $("shuffleBtn").setAttribute("aria-pressed", String(shuffleOn));
-    $("loopBtn").textContent = "Loop: " + (loopOn ? "on" : "off");
+    $("loopBtn").setAttribute("aria-label", "Loop: " + (loopOn ? "on" : "off"));
     $("loopBtn").setAttribute("aria-pressed", String(loopOn));
   }
 
@@ -918,6 +994,19 @@
     loopOn = !loopOn;
     paintToggles();
     if (playlistReady) { try { player.setLoop(loopOn); } catch (_) {} }
+  });
+  // Back restarts the song, or goes to the previous song if it just started. Next skips ahead.
+  $("prevBtn").addEventListener("click", () => {
+    if (!playerReady) return;
+    const inPlaylist = playlistActive && playlistReady;
+    if (inPlaylist && (player.getCurrentTime() || 0) < 3) player.previousVideo();
+    else player.seekTo(0, true);
+  });
+  $("nextBtn").addEventListener("click", () => {
+    if (!playerReady) return setStatus("The YouTube player is not ready yet.");
+    if (playlistActive && playlistReady) return player.nextVideo();
+    if (!$("autoQueue").checked) return setStatus("Next needs a playlist, or turn on “Play more from this artist” in Queue.");
+    playNext();
   });
   $("playlistUrl").addEventListener("keydown", (e) => { if (e.key === "Enter") $("loadPlaylist").click(); });
 </script>
