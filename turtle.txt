@@ -1,0 +1,5 @@
+hello this is turtle speaking i am the turtle of lyric studio here to tell you the roadmap
+
+- fixed playlists
+ - better ui in general
+ - uhh idk tell me what u want cuz this project sucks
