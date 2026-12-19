@@ -1,4 +1,4 @@
-# lyric studio
+# lyriq
 
 made by bakspase
 
@@ -66,3 +66,5 @@ yes i dont care if you credit me or not, just dont get copyrighted by the music.
 ## credits
 
 lyrics from lrclib. videos from youtube. svg designs & some coding from claude. everything else, bakspase.
+
+readme made on 18 december
